@@ -11,11 +11,12 @@ class RabbitMQManager extends Core {
 
   async init() {
     if (!this.config.EnvConfig.amqp) {
+      // لینک اتصال به rabbit اجباری است
       throw new Error("[env] amqp is required.");
     }
     try {
-      await this.amqpManager.connect(this.config.EnvConfig.amqp);
-      this.channel = this.amqpManager.getChannel();
+      await this.amqpManager.connect(this.config.EnvConfig.amqp); // connect to rabbit
+      this.channel = this.amqpManager.getChannel(); // get the rabbit channel
       console.log("RabbitMQ connection and channel created.");
     } catch (err) {
       console.error("Error initializing RabbitMQ:", err);
@@ -29,8 +30,8 @@ class RabbitMQManager extends Core {
     }
 
     try {
-      await this.channel.assertExchange(EXCHANGE_NAME, "x-delayed-message", {
-        durable: true,
+      await this.channel.assertExchange(EXCHANGE_NAME, "x-delayed-message", { // x-delayed-message پلاگین
+        durable: true, // پیام بعد از خاموشی سرور.. از صف حذف نمیشود
         arguments: {
           "x-delayed-type": "direct",
         },
@@ -65,6 +66,14 @@ class MessageSender {
     this.rabbitMQManager = rabbitMQManager;
   }
 
+  /**
+   * این فانکشن صف را ایجاد و پیام را به صف ارسال میکند و صف را میبندد
+   * بستن هر صف بعد از ارسال پیام اجباری هست.. چون همه پیام ها یک صف مشخص ندارند که یک صف همیشه باز بماند
+   * @param message پیامی که قراره به صف ارسال بشه
+   * @param queue // نام صف
+   * @param delayMs // تاخیر به میلی ثانیه
+   * @param retries // تلاش ها برای ارسال ناموفق
+   */
   async sendMessage(message: any, queue: string, delayMs = 0, retries = 3) {
     try {
       await this.rabbitMQManager.init();
@@ -101,11 +110,12 @@ class MessageSender {
   }
 }
 
+// check the msg inputs
 const validateInput = (data: any) => {
   const schema = Joi.object({
-    queue: Joi.string().optional(),
-    delay: Joi.number().integer().min(0).default(0),
-  }).unknown();
+    queue: Joi.string().optional(), // بررسی نام صف. رشته
+    delay: Joi.number().integer().min(0).default(0), // بررسی تاخیر. عدد صحیح
+  }).unknown(); // مجاز بودن هر نوع داده ی دیگری در پیام
 
   return schema.validate(data);
 };
