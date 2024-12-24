@@ -30,7 +30,8 @@ class RabbitMQManager extends Core {
     }
 
     try {
-      await this.channel.assertExchange(EXCHANGE_NAME, "x-delayed-message", { // x-delayed-message پلاگین
+      await this.channel.assertExchange(EXCHANGE_NAME, "x-delayed-message", {
+        // x-delayed-message پلاگین
         durable: true, // پیام بعد از خاموشی سرور.. از صف حذف نمیشود
         arguments: {
           "x-delayed-type": "direct",
@@ -58,11 +59,11 @@ class RabbitMQManager extends Core {
     return this.expressManager;
   }
 
-  async server(messageSender: MessageSender){
+  async server(messageSender: MessageSender) {
     await this.expressManager.start();
 
     const router = this.expressManager.getRouter();
-  
+
     router.post("/send", async (req: any, res: any) => {
       const { error, value } = validateInput(req.body);
       if (error) {
@@ -70,9 +71,9 @@ class RabbitMQManager extends Core {
           .status(400)
           .json({ status: 400, message: error.details[0].message });
       }
-  
+
       const { queue, delay } = value;
-  
+
       try {
         await messageSender.sendMessage(
           req.body,
@@ -84,10 +85,12 @@ class RabbitMQManager extends Core {
           .json({ status: 200, message: "Message sent successfully." });
       } catch (err) {
         console.error("Error occurred during message sending:", err);
-        res.status(500).json({ status: 500, message: "Failed to send message." });
+        res
+          .status(500)
+          .json({ status: 500, message: "Failed to send message." });
       }
     });
-  
+
     void this.expressManager.addRoute("/", router);
   }
 }
