@@ -1,4 +1,4 @@
-import { Core } from "@marboris/coreutils";
+import { Core } from "@marboris/core";
 import Joi from "joi";
 
 const EXCHANGE_NAME = "delayed_exchange";
