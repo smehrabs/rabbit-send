@@ -57,6 +57,39 @@ class RabbitMQManager extends Core {
   getExpress() {
     return this.expressManager;
   }
+
+  async server(messageSender: MessageSender){
+    await this.expressManager.start();
+
+    const router = this.expressManager.getRouter();
+  
+    router.post("/send", async (req: any, res: any) => {
+      const { error, value } = validateInput(req.body);
+      if (error) {
+        return res
+          .status(400)
+          .json({ status: 400, message: error.details[0].message });
+      }
+  
+      const { queue, delay } = value;
+  
+      try {
+        await messageSender.sendMessage(
+          req.body,
+          queue || this.config.Args.queue,
+          delay
+        );
+        res
+          .status(200)
+          .json({ status: 200, message: "Message sent successfully." });
+      } catch (err) {
+        console.error("Error occurred during message sending:", err);
+        res.status(500).json({ status: 500, message: "Failed to send message." });
+      }
+    });
+  
+    void this.expressManager.addRoute("/", router);
+  }
 }
 
 class MessageSender {
@@ -123,35 +156,5 @@ const validateInput = (data: any) => {
 (async () => {
   const rabbitMQManager = new RabbitMQManager();
   const messageSender = new MessageSender(rabbitMQManager);
-
-  await rabbitMQManager.getExpress().start();
-
-  const router = rabbitMQManager.getExpress().getRouter();
-
-  router.post("/send", async (req: any, res: any) => {
-    const { error, value } = validateInput(req.body);
-    if (error) {
-      return res
-        .status(400)
-        .json({ status: 400, message: error.details[0].message });
-    }
-
-    const { queue, delay } = value;
-
-    try {
-      await messageSender.sendMessage(
-        req.body,
-        queue || rabbitMQManager.getConfig().Args.queue,
-        delay
-      );
-      res
-        .status(200)
-        .json({ status: 200, message: "Message sent successfully." });
-    } catch (err) {
-      console.error("Error occurred during message sending:", err);
-      res.status(500).json({ status: 500, message: "Failed to send message." });
-    }
-  });
-
-  void rabbitMQManager.getExpress().addRoute("/", router);
+  await rabbitMQManager.server(messageSender);
 })();
