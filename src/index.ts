@@ -22,6 +22,9 @@ class RabbitMQManager extends Core {
       console.error("Error initializing RabbitMQ:", err);
       throw err;
     }
+
+    // database
+    await this.dbManager.connect();
   }
 
   async assertQueues(queue: string) {

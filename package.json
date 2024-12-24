@@ -10,7 +10,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@marboris/core": "^2.8.15",
+    "@marboris/core": "^2.8.16",
     "joi": "^17.13.3"
   },
   "devDependencies": {
