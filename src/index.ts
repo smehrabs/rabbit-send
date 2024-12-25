@@ -67,6 +67,22 @@ class RabbitMQManager extends Core {
 
     const router = this.expressManager.getRouter();
 
+    // // unique
+    // await this.dbManager.fetchDataById(id2);
+
+    // await this.dbManager.updateDataById(id2, {
+    //   age: 31,
+    // });
+    router.post("/fetch", async (req: any, res: any) => {
+      try {
+        const data = await this.dbManager.fetchData(req.body);
+        res.status(200).json({ status: 200, data });
+      } catch (err) {
+        console.error("Error occurred during message sending:", err);
+        res.status(500).json({ status: 500, message: "Failed to fetch." });
+      }
+    });
+
     router.post("/send", async (req: any, res: any) => {
       const { error, value } = validateInput(req.body);
       if (error) {
@@ -79,18 +95,7 @@ class RabbitMQManager extends Core {
 
       try {
         const objId = await this.dbManager.saveData(req.body);
-
-        // await this.dbManager.fetchData({ age: { $gt: 20 } });
-
-        // // unique
-        // const id2 = await this.dbManager.saveData({ name: 'Bob', age: 25 });
-        // await this.dbManager.fetchDataById(id2);
-
-        // await this.dbManager.updateDataById(id2, {
-        //   age: 31,
-        // });
-
-        console.log('objid: ' + objId)
+        console.log("objid: " + objId);
         await messageSender.sendMessage(
           objId,
           queue || this.config.Args.queue,
@@ -98,7 +103,11 @@ class RabbitMQManager extends Core {
         );
         res
           .status(200)
-          .json({ status: 200, message: "Message sent successfully." });
+          .json({
+            status: 200,
+            message: "Message save successfully.",
+            _id: objId,
+          });
       } catch (err) {
         console.error("Error occurred during message sending:", err);
         res
