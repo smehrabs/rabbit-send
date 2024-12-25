@@ -134,13 +134,11 @@ class RabbitMQManager extends Core {
           queue || this.config.Args.queue,
           delay
         );
-        res
-          .status(200)
-          .json({
-            status: 200,
-            message: "Message save successfully.",
-            _id: objId,
-          });
+        res.status(200).json({
+          status: 200,
+          message: "Message save successfully.",
+          _id: objId,
+        });
       } catch (err) {
         console.error("Error occurred during message sending:", err);
         res
@@ -216,12 +214,14 @@ const validateInput = (data: any) => {
 
 const validateInputId = (data: any) => {
   const schema = Joi.object({
-    _id /* یونیک ایدی دیتابیس */: Joi.string().custom((value, helpers) => {
-      if (!mongoose.Types.ObjectId.isValid(value)) {
-        return helpers.error("any.invalid");
-      }
-      return value;
-    }).required(),
+    _id /* یونیک ایدی دیتابیس */: Joi.string()
+      .custom((value, helpers) => {
+        if (!mongoose.Types.ObjectId.isValid(value)) {
+          return helpers.error("any.invalid");
+        }
+        return value;
+      })
+      .required(),
   }).unknown();
 
   return schema.validate(data);
