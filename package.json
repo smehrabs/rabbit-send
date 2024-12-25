@@ -10,8 +10,9 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@marboris/core": "^2.8.16",
-    "joi": "^17.13.3"
+    "@marboris/core": "^2.9.1",
+    "joi": "^17.13.3",
+    "mongoose": "^8.9.2"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

@@ -78,8 +78,21 @@ class RabbitMQManager extends Core {
       const { queue, delay } = value;
 
       try {
+        const objId = await this.dbManager.saveData(req.body);
+
+        // await this.dbManager.fetchData({ age: { $gt: 20 } });
+
+        // // unique
+        // const id2 = await this.dbManager.saveData({ name: 'Bob', age: 25 });
+        // await this.dbManager.fetchDataById(id2);
+
+        // await this.dbManager.updateDataById(id2, {
+        //   age: 31,
+        // });
+
+        console.log('objid: ' + objId)
         await messageSender.sendMessage(
-          req.body,
+          objId,
           queue || this.config.Args.queue,
           delay
         );
@@ -113,9 +126,9 @@ class MessageSender {
    * @param delayMs // تاخیر به میلی ثانیه
    * @param retries // تلاش ها برای ارسال ناموفق
    */
-  async sendMessage(message: any, queue: string, delayMs = 0, retries = 3) {
+  async sendMessage(message: string, queue: string, delayMs = 0, retries = 3) {
     try {
-      await this.rabbitMQManager.init();
+      await this.rabbitMQManager.init(); // باید هربار دوباره وصل بشه
       await this.rabbitMQManager.assertQueues(queue);
 
       if (!this.rabbitMQManager.channel) {
@@ -125,7 +138,7 @@ class MessageSender {
       this.rabbitMQManager.channel.publish(
         EXCHANGE_NAME,
         "",
-        Buffer.from(JSON.stringify(message)),
+        Buffer.from(message),
         {
           persistent: true,
           headers: {
@@ -136,7 +149,7 @@ class MessageSender {
       console.log(
         `Sent message to queue '${queue}_delay' with delay of ${delayMs}ms`
       );
-      await this.rabbitMQManager.close();
+      // await this.rabbitMQManager.close();
     } catch (err) {
       console.warn("Error sending message:", err);
       if (retries > 0) {
@@ -152,9 +165,15 @@ class MessageSender {
 // check the msg inputs
 const validateInput = (data: any) => {
   const schema = Joi.object({
+    // _id /* یونیک ایدی دیتابیس */: Joi.string().custom((value, helpers) => {
+    //   if (!mongoose.Types.ObjectId.isValid(value)) {
+    //     return helpers.error("any.invalid");
+    //   }
+    //   return value;
+    // }),
     queue: Joi.string().optional(), // بررسی نام صف. رشته
     delay: Joi.number().integer().min(0).default(0), // بررسی تاخیر. عدد صحیح
-  }).unknown(); // مجاز بودن هر نوع داده ی دیگری در پیام
+  }).unknown();
 
   return schema.validate(data);
 };
@@ -162,5 +181,6 @@ const validateInput = (data: any) => {
 (async () => {
   const rabbitMQManager = new RabbitMQManager();
   const messageSender = new MessageSender(rabbitMQManager);
+  await rabbitMQManager.init();
   await rabbitMQManager.server(messageSender);
 })();
