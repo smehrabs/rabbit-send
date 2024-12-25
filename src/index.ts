@@ -1,5 +1,6 @@
 import { Core } from "@marboris/core";
 import Joi from "joi";
+import mongoose from "mongoose";
 
 const EXCHANGE_NAME = "delayed_exchange";
 
@@ -67,12 +68,44 @@ class RabbitMQManager extends Core {
 
     const router = this.expressManager.getRouter();
 
-    // // unique
-    // await this.dbManager.fetchDataById(id2);
+    router.post("/update_id", async (req: any, res: any) => {
+      const { error, value } = validateInputId(req.body);
+      if (error) {
+        return res
+          .status(400)
+          .json({ status: 400, message: error.details[0].message });
+      }
 
-    // await this.dbManager.updateDataById(id2, {
-    //   age: 31,
-    // });
+      const { _id, ...updateData } = value;
+
+      try {
+        const data = await this.dbManager.updateDataById(_id, updateData);
+        res.status(200).json({ status: 200, data });
+      } catch (err) {
+        console.error("Error occurred during message sending:", err);
+        res.status(500).json({ status: 500, message: "Failed to fetch." });
+      }
+    });
+
+    router.post("/fetch_id", async (req: any, res: any) => {
+      const { error, value } = validateInputId(req.body);
+      if (error) {
+        return res
+          .status(400)
+          .json({ status: 400, message: error.details[0].message });
+      }
+
+      const { _id } = value;
+
+      try {
+        const data = await this.dbManager.fetchDataById(_id);
+        res.status(200).json({ status: 200, data });
+      } catch (err) {
+        console.error("Error occurred during message sending:", err);
+        res.status(500).json({ status: 500, message: "Failed to fetch." });
+      }
+    });
+
     router.post("/fetch", async (req: any, res: any) => {
       try {
         const data = await this.dbManager.fetchData(req.body);
@@ -174,14 +207,21 @@ class MessageSender {
 // check the msg inputs
 const validateInput = (data: any) => {
   const schema = Joi.object({
-    // _id /* یونیک ایدی دیتابیس */: Joi.string().custom((value, helpers) => {
-    //   if (!mongoose.Types.ObjectId.isValid(value)) {
-    //     return helpers.error("any.invalid");
-    //   }
-    //   return value;
-    // }),
     queue: Joi.string().optional(), // بررسی نام صف. رشته
     delay: Joi.number().integer().min(0).default(0), // بررسی تاخیر. عدد صحیح
+  }).unknown();
+
+  return schema.validate(data);
+};
+
+const validateInputId = (data: any) => {
+  const schema = Joi.object({
+    _id /* یونیک ایدی دیتابیس */: Joi.string().custom((value, helpers) => {
+      if (!mongoose.Types.ObjectId.isValid(value)) {
+        return helpers.error("any.invalid");
+      }
+      return value;
+    }).required(),
   }).unknown();
 
   return schema.validate(data);
