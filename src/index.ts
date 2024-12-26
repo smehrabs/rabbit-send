@@ -68,6 +68,64 @@ class RabbitMQManager extends Core {
 
     const router = this.expressManager.getRouter();
 
+    /**
+     * @swagger
+     * /update_id:
+     *   post:
+     *     summary: Update data by ID
+     *     description: Updates the data for a given ID
+     *     parameters:
+     *       - in: body
+     *         name: body
+     *         required: true
+     *         schema:
+     *           type: object
+     *           required:
+     *             - _id
+     *             - status
+     *           properties:
+     *             _id:
+     *               type: string
+     *               description: Unique ID of the document to update
+     *             status:
+     *               type: string
+     *               description: Status of the message (mail, apibot, sms)
+     *             to:
+     *               type: string
+     *               description: Email address (required if status is mail)
+     *             subject:
+     *               type: string
+     *               description: Subject of the email (required if status is mail)
+     *             html:
+     *               type: string
+     *               description: HTML content of the email (required if status is mail)
+     *             msg:
+     *               type: string
+     *               description: Message content (required if status is apibot)
+     *             userId:
+     *               type: string
+     *               description: User ID (required if status is apibot)
+     *             patternCode:
+     *               type: string
+     *               description: Pattern code (required if status is sms)
+     *             vars:
+     *               type: object
+     *               description: Variables for SMS (required if status is sms)
+     *               properties:
+     *                 code:
+     *                   type: number
+     *                   description: Code for SMS
+     *             phone:
+     *               type: string
+     *               description: Phone number (required if status is sms)
+     *     responses:
+     *       200:
+     *         description: Successfully updated data
+     *       400:
+     *         description: Invalid input data
+     *       500:
+     *         description: Failed to update data
+     */
     router.post("/update_id", async (req: any, res: any) => {
       const { error, value } = validateInputId(req.body);
       if (error) {
@@ -87,6 +145,36 @@ class RabbitMQManager extends Core {
       }
     });
 
+    /**
+     * @swagger
+     * /fetch_paging:
+     *   post:
+     *     summary: Fetch data with pagination
+     *     description: Retrieves paginated data
+     *     parameters:
+     *       - in: body
+     *         name: body
+     *         required: true
+     *         schema:
+     *           type: object
+     *           required:
+     *             - limit
+     *             - page
+     *           properties:
+     *             limit:
+     *               type: number
+     *               description: Number of items to fetch
+     *             page:
+     *               type: number
+     *               description: Page number to fetch
+     *     responses:
+     *       200:
+     *         description: Successfully fetched data
+     *       400:
+     *         description: Invalid input data
+     *       500:
+     *         description: Failed to fetch data
+     */
     router.post("/fetch_paging", async (req: any, res: any) => {
       const { error, value } = validateInputPaging(req.body);
       if (error) {
@@ -106,6 +194,32 @@ class RabbitMQManager extends Core {
       }
     });
 
+    /**
+     * @swagger
+     * /fetch_id:
+     *   post:
+     *     summary: Fetch data by ID
+     *     description: Retrieves data for a given ID
+     *     parameters:
+     *       - in: body
+     *         name: body
+     *         required: true
+     *         schema:
+     *           type: object
+     *           required:
+     *             - _id
+     *           properties:
+     *             _id:
+     *               type: string
+     *               description: Unique ID of the document to fetch
+     *     responses:
+     *       200:
+     *         description: Successfully fetched data
+     *       400:
+     *         description: Invalid input data
+     *       500:
+     *         description: Failed to fetch data
+     */
     router.post("/fetch_id", async (req: any, res: any) => {
       const { error, value } = validateInputId(req.body);
       if (error) {
@@ -125,6 +239,27 @@ class RabbitMQManager extends Core {
       }
     });
 
+    /**
+     * @swagger
+     * /fetch:
+     *   post:
+     *     summary: Fetch data
+     *     description: Retrieves data based on the provided query
+     *     parameters:
+     *       - in: body
+     *         name: body
+     *         required: false
+     *         schema:
+     *           type: object
+     *           additionalProperties: true
+     *           example:
+     *             age: { $gt: 20 }
+     *     responses:
+     *       200:
+     *         description: Successfully fetched data
+     *       500:
+     *         description: Failed to fetch data
+     */
     router.post("/fetch", async (req: any, res: any) => {
       try {
         const data = await this.dbManager.fetchData(req.body);
@@ -135,6 +270,84 @@ class RabbitMQManager extends Core {
       }
     });
 
+    /**
+     * @swagger
+     * /send:
+     *   post:
+     *     summary: Send a message
+     *     description: Saves a message and sends it to the specified queue
+     *     parameters:
+     *       - in: body
+     *         name: body
+     *         required: true
+     *         schema:
+     *           type: object
+     *           required:
+     *             - queue
+     *           properties:
+     *             queue:
+     *               type: string
+     *               description: Name of the queue to send the message to
+     *             delay:
+     *               type: number
+     *               description: Delay before sending the message (optional)
+     *             status:
+     *               type: string
+     *               description: Status of the message (mail, apibot, sms)
+     *             to:
+     *               type: string
+     *               description: Email address (required if status is mail)
+     *             subject:
+     *               type: string
+     *               description: Subject of the email (required if status is mail)
+     *             html:
+     *               type: string
+     *               description: HTML content of the email (required if status is mail)
+     *             msg:
+     *               type: string
+     *               description: Message content (required if status is apibot)
+     *             userId:
+     *               type: string
+     *               description: User ID (required if status is apibot)
+     *             patternCode:
+     *               type: string
+     *               description: Pattern code (required if status is sms)
+     *             vars:
+     *               type: object
+     *               description: Variables for SMS (required if status is sms)
+     *               properties:
+     *                 code:
+     *                   type: number
+     *                   description: Code for SMS
+     *             phone:
+     *               type: string
+     *               description: Phone number (required if status is sms)
+     *           example:
+     *             queue: "forvest"
+     *             delay: 10000
+     *             or: "For mail"
+     *             status: "mail"
+     *             to: "mehrabshafae@gmail.com"
+     *             subject: "Test"
+     *             html: "<h1>Hello</h1>"
+     *             or1: "For apibot"
+     *             status1: "apibot"
+     *             msg: "Hello"
+     *             userId: "5941066026"
+     *             or2: "For sms"
+     *             status2: "sms"
+     *             patternCode: "3e61..."
+     *             vars:
+     *               code: 3000
+     *             phone: "0900"
+     *     responses:
+     *       200:
+     *         description: Message sent successfully
+     *       400:
+     *         description: Invalid input data
+     *       500:
+     *         description: Failed to send message
+     */
     router.post("/send", async (req: any, res: any) => {
       const { error, value } = validateInput(req.body);
       if (error) {
@@ -251,7 +464,7 @@ const validateInputPaging = (data: any) => {
   const schema = Joi.object({
     limit: Joi.number().optional().default(0),
     page: Joi.number().optional().default(0),
-  }).unknown();
+  });
 
   return schema.validate(data);
 };
