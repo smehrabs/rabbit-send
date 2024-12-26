@@ -87,6 +87,25 @@ class RabbitMQManager extends Core {
       }
     });
 
+    router.post("/fetch_paging", async (req: any, res: any) => {
+      const { error, value } = validateInputPaging(req.body);
+      if (error) {
+        return res
+          .status(400)
+          .json({ status: 400, message: error.details[0].message });
+      }
+
+      const { limit, page } = value;
+
+      try {
+        const data = await this.dbManager.fetchDataWithPaging(limit, page);
+        res.status(200).json({ status: 200, data });
+      } catch (err) {
+        console.error("Error occurred during message sending:", err);
+        res.status(500).json({ status: 500, message: "Failed to fetch." });
+      }
+    });
+
     router.post("/fetch_id", async (req: any, res: any) => {
       const { error, value } = validateInputId(req.body);
       if (error) {
@@ -222,6 +241,16 @@ const validateInputId = (data: any) => {
         return value;
       })
       .required(),
+  }).unknown();
+
+  return schema.validate(data);
+};
+
+const validateInputPaging = (data: any) => {
+  // limit?: number, page?: number
+  const schema = Joi.object({
+    limit: Joi.number().optional().default(0),
+    page: Joi.number().optional().default(0),
   }).unknown();
 
   return schema.validate(data);

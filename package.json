@@ -10,7 +10,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@marboris/core": "^2.9.1",
+    "@marboris/core": "^2.11.1",
     "joi": "^17.13.3",
     "mongoose": "^8.9.2"
   },
