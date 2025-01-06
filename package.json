@@ -4,7 +4,7 @@
   "main": "./dist/index.js",
   "type": "module",
   "scripts": {
-    "build": "tsc"
+    "start": "tsc && node . --debug --queue forvest"
   },
   "author": "MRB",
   "license": "ISC",
