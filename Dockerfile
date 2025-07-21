@@ -15,4 +15,4 @@ COPY .env /app/.env
 
 # EXPOSE 7006
 
-CMD ["npm", "start"]
+CMD ["node", ".", "--debug", "--queue", "forvest"]
