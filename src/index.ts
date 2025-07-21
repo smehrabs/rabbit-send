@@ -3,8 +3,15 @@ import Joi from "joi";
 import mongoose from "mongoose";
 import swaggerJsdoc from "swagger-jsdoc";
 import swaggerUi from "swagger-ui-express";
+import {load} from 'cheerio';
+import axios from 'axios';
 
 const EXCHANGE_NAME = "delayed_exchange";
+
+let swaggerPublicHtml: any = null;
+let swaggerPublicError: any = null;
+
+const swaggerEndPoint = "/api-docs"
 
 class RabbitMQManager extends Core {
   channel: any;
@@ -65,6 +72,59 @@ class RabbitMQManager extends Core {
     return this.expressManager;
   }
 
+
+async generateSwaggerPublicHtml() {
+    try {
+        const internalUrl = `http://localhost:${this.config.EnvConfig.PORT}${swaggerEndPoint}`;
+        const response = await axios.get(internalUrl);
+        let html = response.data;
+        const $ = load(html);
+
+        // Inline <link rel="stylesheet" href="...">
+        const linkPromises: any = [];
+        $('link[rel="stylesheet"][href]').each((i, el) => {
+            const href: any = $(el).attr('href');
+            let assetUrl = href;
+            if (!/^https?:/.test(href)) {
+                assetUrl = `http://localhost:${this.config.EnvConfig.PORT}${swaggerEndPoint}/${href.replace(/^\//, '')}`;
+            }
+            linkPromises.push(
+                axios.get(assetUrl).then(resp => {
+                    $(el).replaceWith(`<style>${resp.data}</style>`);
+                }).catch(() => {
+                    $(el).remove();
+                })
+            );
+        });
+
+        // Inline <script src="...">
+        const scriptPromises: any = [];
+        $('script[src]').each((i, el) => {
+            const src: any = $(el).attr('src');
+            let assetUrl = src;
+            if (!/^https?:/.test(src)) {
+                assetUrl = `http://localhost:${this.config.EnvConfig.PORT}${swaggerEndPoint}/${src.replace(/^\//, '')}`;
+            }
+            scriptPromises.push(
+                axios.get(assetUrl).then(resp => {
+                    $(el).replaceWith(`<script>${resp.data}</script>`);
+                }).catch(() => {
+                    $(el).remove();
+                })
+            );
+        });
+
+        await Promise.all([...linkPromises, ...scriptPromises]);
+        swaggerPublicHtml = $.html();
+        swaggerPublicError = null;
+        console.log('Swagger public HTML inlined and cached.');
+    } catch (err) {
+        swaggerPublicHtml = null;
+        swaggerPublicError = err;
+        console.error('Failed to inline Swagger UI at startup:', err);
+    }
+}
+
   async server(messageSender: MessageSender) {
     await this.expressManager.start();
 
@@ -91,8 +151,24 @@ class RabbitMQManager extends Core {
     // Try to get the express app from expressManager
     const router = this.expressManager.getRouter();
     if (router) {
-      router.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+      router.use(swaggerEndPoint, swaggerUi.serve, swaggerUi.setup(swaggerSpec));
       console.log("Swagger UI is available at /docs");
+
+      router.get('/swagger-public', async (req, res) => {
+        try {
+            if (swaggerPublicHtml) {
+                res.send(swaggerPublicHtml);
+            } else {
+                res.status(500).send('Swagger UI not available.' + (swaggerPublicError ? ' ' + swaggerPublicError : ''));
+            }
+        } catch (err) {
+            res.status(500).send('Failed to load Swagger UI');
+        }
+    });
+
+    setTimeout(async () => {
+      await this.generateSwaggerPublicHtml();
+  }, 5000);
     } else {
       console.warn("Could not find express app to mount Swagger UI. Please check expressManager implementation.");
     }
