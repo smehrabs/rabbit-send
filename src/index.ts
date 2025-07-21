@@ -13,6 +13,43 @@ let swaggerPublicError: any = null;
 
 const swaggerEndPoint = "/api-docs"
 
+const mongoUri = process.env.MONGO_URI || "mongodb://localhost:27017/rabbit";
+let dynamicModel: mongoose.Model<any>;
+
+async function connectToMongo() {
+  if (!dynamicModel) {
+    await mongoose.connect(mongoUri, {});
+    const dynamicSchema = new mongoose.Schema({}, { strict: false });
+    dynamicModel = mongoose.model('DynamicCollection', dynamicSchema);
+    console.log('[local] Connected to MongoDB:', mongoUri);
+  }
+}
+
+async function saveData(data: any) {
+  const doc = new dynamicModel(data);
+  await doc.save();
+  return doc._id.toString();
+}
+
+async function fetchData(query: any = {}) {
+  return await dynamicModel.find(query);
+}
+
+async function fetchDataWithPaging(limit = 10, page = 1) {
+  const query = dynamicModel.find();
+  if (limit > 0) query.limit(limit);
+  if (page > 0) query.skip((page - 1) * (limit > 0 ? limit : 10));
+  return await query.lean();
+}
+
+async function fetchDataById(id: string) {
+  return await dynamicModel.findById(id);
+}
+
+async function updateDataById(id: string, data: any) {
+  return await dynamicModel.findByIdAndUpdate(id, data, { new: true });
+}
+
 class RabbitMQManager extends Core {
   channel: any;
   Main() {
@@ -34,7 +71,8 @@ class RabbitMQManager extends Core {
     }
 
     // database
-    await this.dbManager.connect("rabbit");
+    // this.dbManager.c
+    await connectToMongo();
   }
 
   async assertQueues(queue: string) {
@@ -152,7 +190,7 @@ async generateSwaggerPublicHtml() {
     const router = this.expressManager.getRouter();
     if (router) {
       router.use(swaggerEndPoint, swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-      console.log("Swagger UI is available at /docs");
+      console.log("Swagger UI is available at "+ swaggerEndPoint);
 
       router.get('/swagger-public', async (req, res) => {
         try {
@@ -248,7 +286,7 @@ async generateSwaggerPublicHtml() {
       const { _id, ...updateData } = value;
 
       try {
-        const data = await this.dbManager.updateDataById(_id, updateData);
+        const data = await updateDataById(_id, updateData);
         res.status(200).json({ status: 200, data });
       } catch (err) {
         console.error("Error occurred during message sending:", err);
@@ -300,7 +338,7 @@ async generateSwaggerPublicHtml() {
       const { limit, page } = value;
 
       try {
-        const data = await this.dbManager.fetchDataWithPaging(limit, page);
+        const data = await fetchDataWithPaging(limit, page);
         res.status(200).json({ status: 200, data });
       } catch (err) {
         console.error("Error occurred during message sending:", err);
@@ -347,7 +385,7 @@ async generateSwaggerPublicHtml() {
       const { _id } = value;
 
       try {
-        const data = await this.dbManager.fetchDataById(_id);
+        const data = await fetchDataById(_id);
         res.status(200).json({ status: 200, data });
       } catch (err) {
         console.error("Error occurred during message sending:", err);
@@ -378,7 +416,7 @@ async generateSwaggerPublicHtml() {
      */
     router.post("/fetch", async (req: any, res: any) => {
       try {
-        const data = await this.dbManager.fetchData(req.body);
+        const data = await fetchData(req.body);
         res.status(200).json({ status: 200, data });
       } catch (err) {
         console.error("Error occurred during message sending:", err);
@@ -475,7 +513,7 @@ async generateSwaggerPublicHtml() {
       const { queue, delay } = value;
 
       try {
-        const objId = await this.dbManager.saveData(req.body);
+        const objId = await saveData(req.body);
         console.log("objid: " + objId);
         await messageSender.sendMessage(
           objId,
@@ -586,6 +624,7 @@ const validateInputPaging = (data: any) => {
 };
 
 (async () => {
+  await connectToMongo();
   const rabbitMQManager = new RabbitMQManager();
   const messageSender = new MessageSender(rabbitMQManager);
   await rabbitMQManager.init();
