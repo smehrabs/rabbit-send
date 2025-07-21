@@ -1,0 +1,12 @@
+
+services:
+  sender:
+    build: .
+    container_name: alert_sender
+    restart: unless-stopped
+    ports:
+      - "7006:7006"
+    env_file:
+      - .env
+    networks:
+      - krakend-private
