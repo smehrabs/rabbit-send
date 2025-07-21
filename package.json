@@ -12,10 +12,14 @@
   "dependencies": {
     "@marboris/core": "^2.11.1",
     "joi": "^17.13.3",
-    "mongoose": "^8.9.2"
+    "mongoose": "^8.9.2",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
     "typescript": "^5.7.2"
   }
 }

@@ -1,6 +1,8 @@
 import { Core } from "@marboris/core";
 import Joi from "joi";
 import mongoose from "mongoose";
+import swaggerJsdoc from "swagger-jsdoc";
+import swaggerUi from "swagger-ui-express";
 
 const EXCHANGE_NAME = "delayed_exchange";
 
@@ -25,7 +27,7 @@ class RabbitMQManager extends Core {
     }
 
     // database
-    await this.dbManager.connect();
+    await this.dbManager.connect("rabbit");
   }
 
   async assertQueues(queue: string) {
@@ -66,7 +68,34 @@ class RabbitMQManager extends Core {
   async server(messageSender: MessageSender) {
     await this.expressManager.start();
 
+    // Swagger setup
+    const swaggerDefinition = {
+      openapi: "3.0.0",
+      info: {
+        title: "Alert Rabbit Sender API",
+        version: "1.0.0",
+        description: "API documentation for Alert Rabbit Sender",
+      },
+      servers: [
+        {
+          url: `/`,
+        },
+      ],
+    };
+    const options = {
+      swaggerDefinition,
+      apis: ["dist/*.js"], // Only this file contains JSDoc @swagger
+    };
+    const swaggerSpec = swaggerJsdoc(options);
+
+    // Try to get the express app from expressManager
     const router = this.expressManager.getRouter();
+    if (router) {
+      router.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+      console.log("Swagger UI is available at /docs");
+    } else {
+      console.warn("Could not find express app to mount Swagger UI. Please check expressManager implementation.");
+    }
 
     /**
      * @swagger
@@ -74,50 +103,56 @@ class RabbitMQManager extends Core {
      *   post:
      *     summary: Update data by ID
      *     description: Updates the data for a given ID
-     *     parameters:
-     *       - in: body
-     *         name: body
-     *         required: true
-     *         schema:
-     *           type: object
-     *           required:
-     *             - _id
-     *             - status
-     *           properties:
-     *             _id:
-     *               type: string
-     *               description: Unique ID of the document to update
-     *             status:
-     *               type: string
-     *               description: Status of the message (mail, apibot, sms)
-     *             to:
-     *               type: string
-     *               description: Email address (required if status is mail)
-     *             subject:
-     *               type: string
-     *               description: Subject of the email (required if status is mail)
-     *             html:
-     *               type: string
-     *               description: HTML content of the email (required if status is mail)
-     *             msg:
-     *               type: string
-     *               description: Message content (required if status is apibot)
-     *             userId:
-     *               type: string
-     *               description: User ID (required if status is apibot)
-     *             patternCode:
-     *               type: string
-     *               description: Pattern code (required if status is sms)
-     *             vars:
-     *               type: object
-     *               description: Variables for SMS (required if status is sms)
-     *               properties:
-     *                 code:
-     *                   type: number
-     *                   description: Code for SMS
-     *             phone:
-     *               type: string
-     *               description: Phone number (required if status is sms)
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             required:
+     *               - _id
+     *               - status
+     *             properties:
+     *               _id:
+     *                 type: string
+     *                 description: Unique ID of the document to update
+     *               status:
+     *                 type: string
+     *                 description: Status of the message (mail, apibot, sms)
+     *               to:
+     *                 type: string
+     *                 description: Email address (required if status is mail)
+     *               subject:
+     *                 type: string
+     *                 description: Subject of the email (required if status is mail)
+     *               html:
+     *                 type: string
+     *                 description: HTML content of the email (required if status is mail)
+     *               msg:
+     *                 type: string
+     *                 description: Message content (required if status is apibot)
+     *               userId:
+     *                 type: string
+     *                 description: User ID (required if status is apibot)
+     *               patternCode:
+     *                 type: string
+     *                 description: Pattern code (required if status is sms)
+     *               vars:
+     *                 type: object
+     *                 description: Variables for SMS (required if status is sms)
+     *                 properties:
+     *                   code:
+     *                     type: number
+     *                     description: Code for SMS
+     *               phone:
+     *                 type: string
+     *                 description: Phone number (required if status is sms)
+     *           example:
+     *             _id: "60d21b4667d0d8992e610c85"
+     *             status: "mail"
+     *             to: "mehrabshafae@gmail.com"
+     *             subject: "Test"
+     *             html: "<h1>Hello</h1>"
      *     responses:
      *       200:
      *         description: Successfully updated data
@@ -151,22 +186,25 @@ class RabbitMQManager extends Core {
      *   post:
      *     summary: Fetch data with pagination
      *     description: Retrieves paginated data
-     *     parameters:
-     *       - in: body
-     *         name: body
-     *         required: true
-     *         schema:
-     *           type: object
-     *           required:
-     *             - limit
-     *             - page
-     *           properties:
-     *             limit:
-     *               type: number
-     *               description: Number of items to fetch
-     *             page:
-     *               type: number
-     *               description: Page number to fetch
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             required:
+     *               - limit
+     *               - page
+     *             properties:
+     *               limit:
+     *                 type: number
+     *                 description: Number of items to fetch
+     *               page:
+     *                 type: number
+     *                 description: Page number to fetch
+     *           example:
+     *             limit: 10
+     *             page: 1
      *     responses:
      *       200:
      *         description: Successfully fetched data
@@ -200,18 +238,20 @@ class RabbitMQManager extends Core {
      *   post:
      *     summary: Fetch data by ID
      *     description: Retrieves data for a given ID
-     *     parameters:
-     *       - in: body
-     *         name: body
-     *         required: true
-     *         schema:
-     *           type: object
-     *           required:
-     *             - _id
-     *           properties:
-     *             _id:
-     *               type: string
-     *               description: Unique ID of the document to fetch
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             required:
+     *               - _id
+     *             properties:
+     *               _id:
+     *                 type: string
+     *                 description: Unique ID of the document to fetch
+     *           example:
+     *             _id: "60d21b4667d0d8992e610c85"
      *     responses:
      *       200:
      *         description: Successfully fetched data
@@ -245,13 +285,13 @@ class RabbitMQManager extends Core {
      *   post:
      *     summary: Fetch data
      *     description: Retrieves data based on the provided query
-     *     parameters:
-     *       - in: body
-     *         name: body
-     *         required: false
-     *         schema:
-     *           type: object
-     *           additionalProperties: true
+     *     requestBody:
+     *       required: false
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             additionalProperties: true
      *           example:
      *             age: { $gt: 20 }
      *     responses:
@@ -276,52 +316,52 @@ class RabbitMQManager extends Core {
      *   post:
      *     summary: Send a message
      *     description: Saves a message and sends it to the specified queue
-     *     parameters:
-     *       - in: body
-     *         name: body
-     *         required: true
-     *         schema:
-     *           type: object
-     *           required:
-     *             - queue
-     *           properties:
-     *             queue:
-     *               type: string
-     *               description: Name of the queue to send the message to
-     *             delay:
-     *               type: number
-     *               description: Delay before sending the message (optional)
-     *             status:
-     *               type: string
-     *               description: Status of the message (mail, apibot, sms)
-     *             to:
-     *               type: string
-     *               description: Email address (required if status is mail)
-     *             subject:
-     *               type: string
-     *               description: Subject of the email (required if status is mail)
-     *             html:
-     *               type: string
-     *               description: HTML content of the email (required if status is mail)
-     *             msg:
-     *               type: string
-     *               description: Message content (required if status is apibot)
-     *             userId:
-     *               type: string
-     *               description: User ID (required if status is apibot)
-     *             patternCode:
-     *               type: string
-     *               description: Pattern code (required if status is sms)
-     *             vars:
-     *               type: object
-     *               description: Variables for SMS (required if status is sms)
-     *               properties:
-     *                 code:
-     *                   type: number
-     *                   description: Code for SMS
-     *             phone:
-     *               type: string
-     *               description: Phone number (required if status is sms)
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             required:
+     *               - queue
+     *             properties:
+     *               queue:
+     *                 type: string
+     *                 description: Name of the queue to send the message to
+     *               delay:
+     *                 type: number
+     *                 description: Delay before sending the message (optional)
+     *               status:
+     *                 type: string
+     *                 description: Status of the message (mail, apibot, sms)
+     *               to:
+     *                 type: string
+     *                 description: Email address (required if status is mail)
+     *               subject:
+     *                 type: string
+     *                 description: Subject of the email (required if status is mail)
+     *               html:
+     *                 type: string
+     *                 description: HTML content of the email (required if status is mail)
+     *               msg:
+     *                 type: string
+     *                 description: Message content (required if status is apibot)
+     *               userId:
+     *                 type: string
+     *                 description: User ID (required if status is apibot)
+     *               patternCode:
+     *                 type: string
+     *                 description: Pattern code (required if status is sms)
+     *               vars:
+     *                 type: object
+     *                 description: Variables for SMS (required if status is sms)
+     *                 properties:
+     *                   code:
+     *                     type: number
+     *                     description: Code for SMS
+     *               phone:
+     *                 type: string
+     *                 description: Phone number (required if status is sms)
      *           example:
      *             queue: "forvest"
      *             delay: 10000
