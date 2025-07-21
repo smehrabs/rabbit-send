@@ -178,7 +178,22 @@ async generateSwaggerPublicHtml() {
         {
           url: `/`,
         },
+        {
+          url: 'http://87.248.130.52:8080/api/v1/authc'
+        }
       ],
+      components: {
+        securitySchemes: {
+          bearerAuth: {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'JWT',
+          },
+        },
+      },
+      security: [
+        { bearerAuth: [] }
+      ]
     };
     const options = {
       swaggerDefinition,
