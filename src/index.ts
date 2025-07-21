@@ -20,7 +20,7 @@ async function connectToMongo() {
   if (!dynamicModel) {
     await mongoose.connect(mongoUri, {});
     const dynamicSchema = new mongoose.Schema({}, { strict: false });
-    dynamicModel = mongoose.model('DynamicCollection', dynamicSchema);
+    dynamicModel = mongoose.model('Receiver', dynamicSchema);
     console.log('[local] Connected to MongoDB:', mongoUri);
   }
 }
