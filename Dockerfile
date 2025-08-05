@@ -13,6 +13,4 @@ RUN tsc
 
 COPY .env /app/.env
 
-# EXPOSE 7006
-
 CMD ["node", ".", "--debug", "--queue", "forvest"]

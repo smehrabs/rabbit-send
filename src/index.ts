@@ -179,7 +179,7 @@ async generateSwaggerPublicHtml() {
           url: `/`,
         },
         {
-          url: 'http://87.248.130.52:8080/api/v1/authc'
+          url: 'http://87.248.138.74:8080/api/v1/authc'
         }
       ],
       components: {
